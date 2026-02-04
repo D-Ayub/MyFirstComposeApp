@@ -36,7 +36,12 @@ import androidx.compose.ui.semantics.SemanticsProperties.ContentDescription
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.navigation.NavHost
+import androidx.navigation.compose.rememberNavController
 import com.example.myfirstcomposeapp.ui.theme.MyFirstComposeAppTheme
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -44,7 +49,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             MyFirstComposeAppTheme {
-                TeamScreen()
+                AppNavigation()
             }
         }
     }
@@ -61,7 +66,7 @@ val team = listOf(
 )
 
 @Composable
-fun TeamScreen() {
+fun TeamScreen(onUserClick: (String) -> Unit) {
     var selectedName by remember { mutableStateOf("Никто не выбран") }
     var SearchQuery by remember { mutableStateOf("") }
 
@@ -83,7 +88,9 @@ fun TeamScreen() {
                 SearchQuery = newText
             },
             label = {Text("Поиск сотрудника")},
-            modifier = Modifier.fillMaxWidth().padding(8.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(8.dp),
             leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) }
         )
 
@@ -91,7 +98,7 @@ fun TeamScreen() {
             items(filteredList) { item ->
                 UserCard(
                     user = item,
-                    onUserClick = { name -> selectedName = name } // Передаем новое имя вверх
+                    onUserClick = { name -> onUserClick(name) }
                 )
                 HorizontalDivider()
             }
@@ -121,12 +128,50 @@ fun UserCard(user: User, onUserClick: (String)-> Unit){
     }
 }
 
+@Composable
+fun FirstScreen(onNavigate: () -> Unit){
+    Column(modifier = Modifier.fillMaxSize(), Arrangement.Bottom, Alignment.CenterHorizontally) {
+        Text(text = "Это первый экран", fontSize = 24.sp)
+        Button(onClick = onNavigate) {
+            Text("Вперед ко второму экрану!")
+        }
+    }
+}
 
+@Composable
+fun SecondScreen(userName: String, onBack: () -> Unit){
+    Column(modifier = Modifier.fillMaxSize(), Arrangement.Center, Alignment.CenterHorizontally){
+        Text("Привет $userName!", fontSize = 30.sp)
+        Button(onClick = onBack) {
+            Text("Назад")
+        }
+    }
+}
+
+@Composable
+fun AppNavigation() {
+    val navController = rememberNavController()
+
+    NavHost(navController = navController, startDestination = "team_list") {
+        composable("team_list") {
+            TeamScreen(onUserClick = {name ->
+                navController.navigate("profile/$name")
+            })
+        }
+
+        composable("profile/{userName}") {backStackEntry ->
+            val name = backStackEntry.arguments?.getString("userName") ?: "Неизвестный"
+            SecondScreen(userName = name) {
+                navController.popBackStack()
+            }
+        }
+    }
+}
 
 @Preview(showBackground = true)
 @Composable
 fun GreetingPreview() {
     MyFirstComposeAppTheme {
-        TeamScreen()
+        AppNavigation()
     }
 }
